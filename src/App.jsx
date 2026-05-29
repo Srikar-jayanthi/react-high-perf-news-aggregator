@@ -27,30 +27,27 @@ function App() {
         const response = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json');
         const storyIds = await response.json();
         
-        // Slice to top 500 stories as per requirement
         const targetIds = storyIds.slice(0, 500);
-        const stories = [];
         
-        // Anti-pattern: sequential N+1 network requests in a loop
-        for (let i = 0; i < targetIds.length; i++) {
-          const id = targetIds[i];
+        // Optimized: Parallel data fetching with Promise.all
+        setProgress(10);
+        const storyPromises = targetIds.map(async (id, idx) => {
           try {
             const storyResp = await fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`);
             const storyData = await storyResp.json();
-            if (storyData) {
-              stories.push(storyData);
+            if (idx % 50 === 0 || idx === targetIds.length - 1) {
+              setProgress(Math.round((idx / targetIds.length) * 90) + 10);
             }
+            return storyData;
           } catch (err) {
             console.error('Error fetching story detail:', id, err);
+            return null;
           }
-          // Progress visual feedback
-          setProgress(Math.round(((i + 1) / targetIds.length) * 100));
-          
-          // Let's set partial articles in batches so user can interact and see
-          if (i % 25 === 0 || i === targetIds.length - 1) {
-            setArticles([...stories]);
-          }
-        }
+        });
+        
+        const fetchedStories = await Promise.all(storyPromises);
+        const stories = fetchedStories.filter(story => story !== null);
+        setArticles(stories);
         
         setLoading(false);
       } catch (err) {

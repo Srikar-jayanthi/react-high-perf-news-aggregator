@@ -135,9 +135,13 @@ function App() {
       {/* Unoptimized Hero Image without width, height, srcset, or loading=lazy */}
       <div className="hero-banner">
         <img 
-          src="/hero-unoptimized.jpg" 
+          src="/hero-medium.webp" 
+          srcset="/hero-small.webp 600w, /hero-medium.webp 1200w, /hero-large.webp 2000w"
+          sizes="(max-width: 600px) 600px, (max-width: 1200px) 1200px, 2000px"
+          width="1200"
+          height="400"
           data-testid="hero-image" 
-          alt="Unoptimized News Hero" 
+          alt="Optimized News Hero" 
           className="hero-img"
         />
         <div className="hero-overlay">

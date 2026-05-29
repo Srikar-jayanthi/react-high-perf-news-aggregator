@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import _ from 'lodash';
 import './App.css';
 
@@ -77,6 +78,15 @@ function App() {
     ? _.sortBy(filteredArticles, 'score').reverse() 
     : filteredArticles;
 
+  const parentRef = useRef(null);
+
+  const rowVirtualizer = useVirtualizer({
+    count: sortedArticles.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 102,
+    overscan: 5,
+  });
+
   return (
     <div className="app-container">
       {/* Unoptimized Hero Image without width, height, srcset, or loading=lazy */}
@@ -122,40 +132,73 @@ function App() {
         </div>
       )}
 
-      {/* No virtualization: Render the entire list directly to the DOM */}
+      {/* Optimized: List Virtualization to maintain a tiny DOM size */}
       <div className="article-list-wrapper">
         <h2>Latest Stories ({sortedArticles.length})</h2>
-        <div className="article-list" data-testid="article-list">
-          {sortedArticles.map((story, index) => {
-            if (!story) return null;
-            return (
-              <div 
-                key={story.id || index} 
-                className="article-card" 
-                data-testid="article-item"
-              >
-                <div className="article-score-badge">
-                  <span className="score-num">{story.score || 0}</span>
-                  <span className="score-lbl">pts</span>
-                </div>
-                <div className="article-content">
-                  <h3 className="article-title">
-                    {story.url ? (
-                      <a href={story.url} target="_blank" rel="noopener noreferrer">
-                        {story.title}
-                      </a>
-                    ) : (
-                      story.title
-                    )}
-                  </h3>
-                  <div className="article-meta">
-                    <span className="article-author">By: <strong>{story.by || 'unknown'}</strong></span>
-                    <span className="article-time">Published: {formatTimestamp(story.time || 0)}</span>
+        <div 
+          ref={parentRef} 
+          className="virtual-scroll-container"
+          style={{
+            height: '600px',
+            overflowY: 'auto',
+            borderRadius: '16px',
+            background: 'rgba(255, 255, 255, 0.01)',
+            border: '1px solid rgba(255, 255, 255, 0.05)',
+            padding: '10px',
+          }}
+        >
+          <div 
+            className="article-list" 
+            data-testid="article-list"
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
+          >
+            {rowVirtualizer.getVirtualItems().map((virtualItem) => {
+              const story = sortedArticles[virtualItem.index];
+              if (!story) return null;
+              return (
+                <div 
+                  key={story.id || virtualItem.key} 
+                  className="article-card" 
+                  data-testid="article-item"
+                  ref={rowVirtualizer.measureElement}
+                  data-index={virtualItem.index}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    transform: `translateY(${virtualItem.start}px)`,
+                    boxSizing: 'border-box',
+                    marginBottom: '16px',
+                  }}
+                >
+                  <div className="article-score-badge">
+                    <span className="score-num">{story.score || 0}</span>
+                    <span className="score-lbl">pts</span>
+                  </div>
+                  <div className="article-content">
+                    <h3 className="article-title">
+                      {story.url ? (
+                        <a href={story.url} target="_blank" rel="noopener noreferrer">
+                          {story.title}
+                        </a>
+                      ) : (
+                        story.title
+                      )}
+                    </h3>
+                    <div className="article-meta">
+                      <span className="article-author">By: <strong>{story.by || 'unknown'}</strong></span>
+                      <span className="article-time">Published: {formatTimestamp(story.time || 0)}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

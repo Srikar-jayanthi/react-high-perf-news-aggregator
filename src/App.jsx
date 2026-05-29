@@ -57,12 +57,15 @@ const ArticleItem = React.memo(React.forwardRef(({ story, style }, ref) => {
 
 ArticleItem.displayName = 'ArticleItem';
 
+const AboutPanel = React.lazy(() => import('./components/AboutPanel'));
+
 function App() {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [filterText, setFilterText] = useState('');
   const [sortByScore, setSortByScore] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
 
   useEffect(() => {
     const fetchAllStories = async () => {
@@ -225,6 +228,21 @@ function App() {
           </div>
         </div>
       </div>
+
+      <div className="dashboard-toggle-container">
+        <button 
+          onClick={() => setShowAbout(!showAbout)} 
+          className="toggle-dashboard-button"
+        >
+          {showAbout ? 'Hide Performance Diagnostics' : 'Show Performance Diagnostics'}
+        </button>
+      </div>
+
+      {showAbout && (
+        <React.Suspense fallback={<div className="loading-text">Loading Dashboard...</div>}>
+          <AboutPanel />
+        </React.Suspense>
+      )}
     </div>
   );
 }

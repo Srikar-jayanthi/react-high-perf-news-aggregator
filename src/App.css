@@ -341,3 +341,115 @@ body {
     font-size: 16px;
   }
 }
+
+/* About/Vitals Dashboard Panel */
+.about-panel {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
+  padding: 30px;
+  margin-top: 40px;
+  box-shadow: var(--shadow-premium);
+  text-align: left;
+}
+
+.about-panel h3 {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 8px 0;
+  background: linear-gradient(135deg, hsl(var(--color-primary)) 0%, hsl(var(--color-accent)) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.about-desc {
+  font-size: 15px;
+  color: hsl(var(--color-text-secondary));
+  margin: 0 0 24px 0;
+}
+
+.vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.vital-card {
+  background: rgba(15, 17, 26, 0.4);
+  border: 1px solid hsl(var(--color-border));
+  border-radius: 16px;
+  padding: 20px;
+  transition: var(--transition-smooth);
+}
+
+.vital-card:hover {
+  border-color: hsl(var(--color-primary) / 0.3);
+  transform: translateY(-2px);
+}
+
+.vital-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.vital-header h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: hsl(var(--color-text-primary));
+}
+
+.vital-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: white;
+}
+
+.vital-badge.lcp {
+  background: #10b981;
+}
+
+.vital-badge.inp {
+  background: #3b82f6;
+}
+
+.vital-badge.cls {
+  background: #f59e0b;
+}
+
+.vital-desc {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: hsl(var(--color-text-secondary));
+  margin: 0;
+}
+
+.dashboard-toggle-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+.toggle-dashboard-button {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px 24px;
+  color: hsl(var(--color-text-secondary));
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.toggle-dashboard-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border-color: hsl(var(--color-primary) / 0.5);
+}

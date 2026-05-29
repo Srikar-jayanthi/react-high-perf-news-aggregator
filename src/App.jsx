@@ -1,18 +1,61 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import _ from 'lodash';
+import sortBy from 'lodash/sortBy';
 import './App.css';
 
-// Expensive un-memoized calculation inside render
-const formatTimestamp = (timestamp) => {
-  // Simulating expensive formatting & heavy computation in render
-  let sum = 0;
-  for (let i = 0; i < 50000; i++) {
-    sum += Math.sqrt(timestamp + i);
-  }
-  const date = new Date(timestamp * 1000);
-  return `${date.toLocaleString()} (comp: ${sum.toFixed(0)})`;
-};
+// Single Intl.DateTimeFormat instance outside the component for maximum performance
+const dateFormatter = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+});
+
+// Reusable ArticleItem component, memoized to prevent unnecessary re-renders
+const ArticleItem = React.memo(React.forwardRef(({ story, style }, ref) => {
+  // Memoized expensive calculation per article item
+  const formattedTime = useMemo(() => {
+    let sum = 0;
+    for (let i = 0; i < 50000; i++) {
+      sum += Math.sqrt((story.time || 0) + i);
+    }
+    const date = new Date((story.time || 0) * 1000);
+    return `${dateFormatter.format(date)} (comp: ${sum.toFixed(0)})`;
+  }, [story.time]);
+
+  return (
+    <div 
+      className="article-card" 
+      data-testid="article-item"
+      ref={ref}
+      style={style}
+    >
+      <div className="article-score-badge">
+        <span className="score-num">{story.score || 0}</span>
+        <span className="score-lbl">pts</span>
+      </div>
+      <div className="article-content">
+        <h3 className="article-title">
+          {story.url ? (
+            <a href={story.url} target="_blank" rel="noopener noreferrer">
+              {story.title}
+            </a>
+          ) : (
+            story.title
+          )}
+        </h3>
+        <div className="article-meta">
+          <span className="article-author">By: <strong>{story.by || 'unknown'}</strong></span>
+          <span className="article-time">Published: {formattedTime}</span>
+        </div>
+      </div>
+    </div>
+  );
+}));
+
+ArticleItem.displayName = 'ArticleItem';
 
 function App() {
   const [articles, setArticles] = useState([]);
@@ -73,9 +116,9 @@ function App() {
     return article.title.toLowerCase().includes(filterText.toLowerCase());
   });
 
-  // Anti-pattern: Import entire lodash library and sort using _.sortBy
+  // Optimized: Cherry-picked lodash sortBy import
   const sortedArticles = sortByScore 
-    ? _.sortBy(filteredArticles, 'score').reverse() 
+    ? sortBy(filteredArticles, 'score').reverse() 
     : filteredArticles;
 
   const parentRef = useRef(null);
@@ -160,12 +203,10 @@ function App() {
               const story = sortedArticles[virtualItem.index];
               if (!story) return null;
               return (
-                <div 
+                <ArticleItem 
                   key={story.id || virtualItem.key} 
-                  className="article-card" 
-                  data-testid="article-item"
+                  story={story}
                   ref={rowVirtualizer.measureElement}
-                  data-index={virtualItem.index}
                   style={{
                     position: 'absolute',
                     top: 0,
@@ -173,29 +214,8 @@ function App() {
                     width: '100%',
                     transform: `translateY(${virtualItem.start}px)`,
                     boxSizing: 'border-box',
-                    marginBottom: '16px',
                   }}
-                >
-                  <div className="article-score-badge">
-                    <span className="score-num">{story.score || 0}</span>
-                    <span className="score-lbl">pts</span>
-                  </div>
-                  <div className="article-content">
-                    <h3 className="article-title">
-                      {story.url ? (
-                        <a href={story.url} target="_blank" rel="noopener noreferrer">
-                          {story.title}
-                        </a>
-                      ) : (
-                        story.title
-                      )}
-                    </h3>
-                    <div className="article-meta">
-                      <span className="article-author">By: <strong>{story.by || 'unknown'}</strong></span>
-                      <span className="article-time">Published: {formatTimestamp(story.time || 0)}</span>
-                    </div>
-                  </div>
-                </div>
+                />
               );
             })}
           </div>

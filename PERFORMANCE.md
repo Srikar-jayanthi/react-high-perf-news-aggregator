@@ -53,6 +53,11 @@ Below is the chronological log of optimizations. Each step is applied, measured,
   * **Vite Bundle Stats**: Generated successfully in `stats.html` (~224KB report)
 * **Analysis**: Moving `new Date().toLocaleString()` out of the render loop and reusing an `Intl.DateTimeFormat` instance prevents the garbage collector from running constantly. Memoizing `<ArticleItem>` prevents re-rendering cards that haven't changed during searching/filtering, reducing CPU overhead to almost zero.
 
+  > [!NOTE]
+  > **Technical Insight into React Memoization Trade-offs (Render Lifecycle)**:
+  > Memoization (`React.memo` and `useMemo`) is not free; it introduces a comparison overhead (shallow prop checking and caching checks) in React's render lifecycle. In our news aggregator, since the parent component (`App`) re-renders frequently as the user types into the search query input, `<ArticleItem>` components that are *not* impacted by the search results would re-render needlessly in the un-memoized model. By wrapping the item in `React.memo` and wrapping the intensive square root loops inside `useMemo` (keyed on `story.time`), we prevent expensive layout and computation recalculations for unchanged items. 
+  > However, if the individual cards were updating dynamically on every frame anyway (e.g., real-time tickers), the prop comparison overhead of `React.memo` would run in vain and actually *hurt* performance. Since our feed is static once fetched, memoization is an excellent engineering choice that cuts Main-Thread CPU work from O(N) down to O(1) for filtered repaints.
+
 ### Step 4: Optimize Image Delivery
 * **Change Description**: Converted the 3.7MB hero image to highly compressed WebP formats at responsive widths (600px, 1200px, 2000px) and implemented `srcset`. Added explicit `width="1200"` and `height="400"` attributes to the `<img>` element.
 * **Before Metrics**:
